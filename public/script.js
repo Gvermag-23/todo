@@ -1,5 +1,7 @@
 ﻿const inputBox = document.getElementById("input-box");
+const addButton = document.querySelector(".row button");
 const listContainer = document.getElementById("list-container");
+const statusMessage = document.getElementById("status-message");
 const authBox = document.getElementById("auth-box");
 const todoApp = document.getElementById("todo-app");
 const authTitle = document.getElementById("auth-title");
@@ -10,35 +12,55 @@ const authToggleLink = document.getElementById("auth-toggle-link");
 const userLabel = document.getElementById("user-label");
 
 let isLoginMode = true;
-let currentUser = null;
 let todos = [];
 
 function toggleAuthMode() {
     isLoginMode = !isLoginMode;
     authTitle.textContent = isLoginMode ? "Login" : "Sign Up";
     authSubmit.textContent = isLoginMode ? "Login" : "Sign Up";
-    authToggleText.textContent = isLoginMode ? "Don't have an account?" : "Already have an account?";
+    authToggleText.textContent = isLoginMode
+        ? "Don't have an account?"
+        : "Already have an account?";
     authToggleLink.textContent = isLoginMode ? "Sign up" : "Login";
     authMessage.textContent = "";
 }
 
-function showAuth() {
+function setStatus(message, isError = false) {
+    statusMessage.textContent = message;
+    statusMessage.classList.toggle("error", isError);
+}
+
+function isAuthError(err) {
+    return err && err.message === "AUTH";
+}
+
+function showAuth(message = "") {
     authBox.style.display = "block";
     todoApp.style.display = "none";
-    currentUser = null;
     todos = [];
     listContainer.innerHTML = "";
+    authMessage.textContent = message;
+    setStatus("");
 }
 
 async function showTodo(username) {
-    currentUser = username;
     userLabel.textContent = username;
     authBox.style.display = "none";
     todoApp.style.display = "block";
     authMessage.textContent = "";
     document.getElementById("username").value = "";
     document.getElementById("password").value = "";
+    setStatus("");
     await loadTasks();
+}
+
+async function apiFetch(url, options = {}) {
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+        showAuth("Session expired. Please log in again.");
+        throw new Error("AUTH");
+    }
+    return res;
 }
 
 async function handleAuth() {
@@ -50,10 +72,10 @@ async function handleAuth() {
     }
     const endpoint = isLoginMode ? "/api/login" : "/api/signup";
     try {
-        const res = await fetch(endpoint, {
+        const res = await apiFetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -62,17 +84,26 @@ async function handleAuth() {
         }
         await showTodo(data.username);
     } catch (err) {
-        authMessage.textContent = "Could not connect to server.";
+        if (!isAuthError(err)) {
+            authMessage.textContent = "Could not connect to server.";
+        }
     }
 }
 
 async function handleLogout() {
     try {
-        await fetch("/api/logout", { method: "POST" });
+        const res = await apiFetch("/api/logout", { method: "POST" });
+        if (!res.ok) {
+            const data = await res.json();
+            setStatus(data.message || "Could not log out.", true);
+            return;
+        }
+        showAuth();
     } catch (err) {
-        authMessage.textContent = "Could not connect to server.";
+        if (!isAuthError(err)) {
+            setStatus("Could not connect to server.", true);
+        }
     }
-    showAuth();
 }
 
 async function checkSession() {
@@ -84,13 +115,20 @@ async function checkSession() {
         }
         const data = await res.json();
         await showTodo(data.username);
-    } catch (err) {
+    } catch (_err) {
         showAuth();
     }
 }
 
 function renderTasks() {
     listContainer.innerHTML = "";
+    if (todos.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-state";
+        empty.textContent = "No tasks yet. Add one above.";
+        listContainer.appendChild(empty);
+        return;
+    }
     todos.forEach((todo) => {
         const li = document.createElement("li");
         li.dataset.id = todo.id;
@@ -105,46 +143,54 @@ function renderTasks() {
 
 async function loadTasks() {
     try {
-        const res = await fetch("/api/todos");
+        const res = await apiFetch("/api/todos");
         if (!res.ok) {
-            todos = [];
-            renderTasks();
+            const data = await res.json().catch(() => ({}));
+            setStatus(data.message || "Could not load tasks.", true);
             return;
         }
         todos = await res.json();
         renderTasks();
+        setStatus("");
     } catch (err) {
-        todos = [];
-        renderTasks();
+        if (!isAuthError(err)) {
+            setStatus("Could not load tasks.", true);
+        }
     }
 }
 
 async function addTask() {
     const text = inputBox.value.trim();
     if (!text) {
-        alert("You must write something!");
+        setStatus("Write something first.", true);
         return;
     }
     if (text.length > 200) {
-        alert("Task must be 200 characters or fewer.");
+        setStatus("Task must be 200 characters or fewer.", true);
         return;
     }
+    addButton.disabled = true;
     try {
-        const res = await fetch("/api/todos", {
+        const res = await apiFetch("/api/todos", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text })
+            body: JSON.stringify({ text }),
         });
         const data = await res.json();
         if (!res.ok) {
-            alert(data.message || "Could not add task.");
+            setStatus(data.message || "Could not add task.", true);
             return;
         }
         todos.push(data);
         inputBox.value = "";
         renderTasks();
+        setStatus("");
     } catch (err) {
-        alert("Could not connect to server.");
+        if (!isAuthError(err)) {
+            setStatus("Could not connect to server.", true);
+        }
+    } finally {
+        addButton.disabled = false;
     }
 }
 
@@ -152,41 +198,47 @@ async function toggleTask(id) {
     const task = todos.find((todo) => todo.id === id);
     if (!task) return;
     try {
-        const res = await fetch("/api/todos/" + id, {
+        const res = await apiFetch("/api/todos/" + id, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ completed: !task.completed })
+            body: JSON.stringify({ completed: !task.completed }),
         });
         const data = await res.json();
         if (!res.ok) {
-            alert(data.message || "Could not update task.");
+            setStatus(data.message || "Could not update task.", true);
             return;
         }
-        todos = todos.map((todo) => todo.id === id ? data : todo);
+        todos = todos.map((todo) => (todo.id === id ? data : todo));
         renderTasks();
+        setStatus("");
     } catch (err) {
-        alert("Could not connect to server.");
+        if (!isAuthError(err)) {
+            setStatus("Could not connect to server.", true);
+        }
     }
 }
 
 async function deleteTask(id) {
     try {
-        const res = await fetch("/api/todos/" + id, { method: "DELETE" });
+        const res = await apiFetch("/api/todos/" + id, { method: "DELETE" });
         if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            alert(data.message || "Could not delete task.");
+            setStatus(data.message || "Could not delete task.", true);
             return;
         }
         todos = todos.filter((todo) => todo.id !== id);
         renderTasks();
+        setStatus("");
     } catch (err) {
-        alert("Could not connect to server.");
+        if (!isAuthError(err)) {
+            setStatus("Could not connect to server.", true);
+        }
     }
 }
 
 listContainer.addEventListener("click", (e) => {
     const li = e.target.closest("li");
-    if (!li) return;
+    if (!li || !li.dataset.id) return;
     if (e.target.tagName === "SPAN") {
         deleteTask(li.dataset.id);
         return;
@@ -199,5 +251,10 @@ inputBox.addEventListener("keydown", (e) => {
         addTask();
     }
 });
+
+window.toggleAuthMode = toggleAuthMode;
+window.handleAuth = handleAuth;
+window.handleLogout = handleLogout;
+window.addTask = addTask;
 
 checkSession();

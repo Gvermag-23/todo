@@ -5,7 +5,15 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check db.js && node --check middleware/auth.js && node --check models/User.js && node --check models/Todo.js && node --check script.js"
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check app.js && node --check api/index.js && node --check config/env.js && node --check config/db.js && node --check middleware/auth.js && node --check middleware/error.js && node --check middleware/validate.js && node --check controllers/authController.js && node --check controllers/todoController.js && node --check routes/authRoutes.js && node --check routes/todoRoutes.js && node --check models/User.js && node --check models/Todo.js && node --check public/script.js",
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "test": "node --test --test-concurrency=1"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -14,5 +22,12 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2"
   }
 }

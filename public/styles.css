@@ -143,6 +143,22 @@ button {
     border-radius: 40px;
 }
 
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.status-message {
+    min-height: 20px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: #555;
+}
+
+.status-message.error {
+    color: #d93025;
+}
+
 ul li {
     list-style: none;
     font-size: 17px;
@@ -153,7 +169,7 @@ ul li {
 }
 
 ul li::before {
-    content: '';
+    content: "";
     position: absolute;
     height: 28px;
     width: 28px;
@@ -189,4 +205,18 @@ ul li span {
 
 ul li span:hover {
     background: #edeef0;
+}
+
+ul li.empty-state {
+    padding-left: 8px;
+    color: #777;
+    cursor: default;
+}
+
+ul li.empty-state::before {
+    display: none;
+}
+
+ul li.empty-state:hover {
+    background: transparent;
 }
