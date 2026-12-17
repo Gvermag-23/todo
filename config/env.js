@@ -2,13 +2,13 @@ require("dotenv").config();
 
 const env = {
     port: Number(process.env.PORT || 3000),
-    mongoUri: process.env.MONGO_URI,
+    mongoUri: process.env.MONGO_URI || process.env.MONGODB_URI,
     jwtSecret: process.env.JWT_SECRET || "",
     nodeEnv: process.env.NODE_ENV || "development",
 };
 
 if (!env.mongoUri) {
-    throw new Error("Missing MONGO_URI");
+    throw new Error("Missing MONGO_URI (or MONGODB_URI)");
 }
 
 if (!env.jwtSecret) {
