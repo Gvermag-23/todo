@@ -33,6 +33,86 @@
     margin-left: 10px;
 }
 
+.auth-box {
+    width: 100%;
+    max-width: 400px;
+    background: #fff;
+    margin: 100px auto 20px;
+    padding: 40px 30px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.auth-box h2 {
+    color: #002765;
+    margin-bottom: 20px;
+}
+
+.auth-box input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+    flex: none;
+}
+
+.auth-box button {
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 6px;
+}
+
+.auth-message {
+    min-height: 20px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: #d93025;
+}
+
+.auth-toggle {
+    margin-top: 16px;
+    font-size: 14px;
+    color: #555;
+}
+
+.auth-toggle a {
+    color: #ff5945;
+    text-decoration: none;
+    font-weight: bold;
+    margin-left: 4px;
+}
+
+.todo-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.todo-header h2 {
+    margin-bottom: 10px;
+}
+
+.user-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #555;
+}
+
+.logout-btn {
+    padding: 8px 14px;
+    font-size: 13px;
+    border-radius: 6px;
+    background: #888;
+}
+
 .row {
     display: flex;
     align-items: center;
